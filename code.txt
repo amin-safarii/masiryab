@@ -1,0 +1,223 @@
+import  tkinter as tk
+from tkinter import ttk
+from tkinter import messagebox
+import heapq
+from PIL import Image, ImageTk
+
+
+window = tk.Tk()
+window.title("مسیریابی")
+window.geometry("2048x1024")
+window.configure(bg="#000000")
+
+
+image = Image.open("iran4.png")
+image = image.resize((612,350))
+photo = ImageTk.PhotoImage(image)
+image_lable = tk.Label(window, image=photo, bg="#000000")
+image_lable.place(x=0, y=-150, relwidth=1, relheight=1)
+
+first_lable = tk.Label(text="مسیریابی شهر های ایران", bg="#000000", font=("Lalezar-Regular", 30), fg="#1c4c81")
+first_lable.place(x=580, y=10)
+
+def open_help_window():
+    window.withdraw()
+    help_window = tk.Toplevel()
+    help_window.title("راهنما")
+    help_window.geometry("2048x1024")
+    help = tk.Label(help_window, text="این متن جهت امتحان است",font=("Lalezar-Regular", 20) )
+    help.place(x=100, y=100)
+    tk.Button(help_window, text="بازگشت", bg="white", font="Lalezar-Regular",command=lambda: [ help_window.destroy(), window.deiconify()]).place(x=720, y=550)
+
+def open_information_windo():
+    window.withdraw()
+    info_window =tk.Toplevel()
+    info_window.title("اطلاعات")
+    info_window.geometry("2048x1024")
+    info_window.configure(bg="#0f3253")
+    info = tk.Label(info_window, fg="#468cd9", bg="#0f3253",font=("Lalezar-Regular", 30), text="اطلاعات")
+    info.place(x=700, y=10)
+    tk.Button(info_window, text="بازگشت", bg="white", font="Lalezar-Regular",command=lambda: [ info_window.destroy(), window.deiconify()]).place(x=720, y=550)
+
+def open_main_window():
+         
+    cities = {...
+
+    shahr = ...
+
+
+    def heuristic(city1, citi2):
+        x1, y1 = cities[city1]["coords"]
+        x2, y2 = cities[citi2]["coords"]
+        return ((x1 - x2)**2 + (y1 - y2)**2)**0.5
+
+    def a_star(start, end):
+        open_set = []
+        heapq.heappush(open_set, (0, start))
+
+        came_from = {}
+        g_score = {city:float('inf') for city in cities}
+        g_score[start] = 0
+
+        f_score ={city:float('inf') for city in cities}
+        f_score[start] = heuristic(start, end)
+
+        while open_set:
+            current = heapq.heappop(open_set)[1]
+            if current == end:
+                path = [current]
+                while current in came_from:
+                    current = came_from[current]
+                    path.append(current)
+                path.reverse()
+                return path, g_score[end]
+            for neighbor, distance in cities[current]["neighbors"].items():
+                tentative_g_score = g_score[current] + distance
+                if tentative_g_score <g_score[neighbor]:
+                    came_from[neighbor] = current
+                    g_score[neighbor] = tentative_g_score
+                    f_score[neighbor] = tentative_g_score + heuristic(neighbor, end)
+                    heapq.heappush(open_set, (f_score[neighbor], neighbor))
+        return None, float('inf')
+
+
+    def update_start(event):
+        selected_province = entry1.get()
+        cities = shahr.get(selected_province, [])
+        entry2['values'] = cities
+        entry2.set('')
+
+
+    def update_end(event):
+        selected_province = entry3.get()
+        city_list = shahr.get(selected_province, [])
+        entry4['values'] = list(city_list)
+        entry4.set('')
+
+    def clear_fileds():
+        entry1.set('')
+        entry2.set('')
+        entry3.set('')
+        entry4.set('')
+
+
+    def show_result():
+        start = entry2.get()
+        end = entry4.get()
+        if start not in cities or end not in cities:
+            messagebox.showerror("خطا","اطلاعات یک از شهر ها در نقشه موجود نیست")
+            return
+        if not start or not end:
+            messagebox.showerror("خطا","خطا!لطفا مبدا و مقصد را انتخاب کنید")
+            return
+        path, cost = a_star(start, end)
+        if path:
+            result_window = tk.Toplevel()
+            result_window.title("نتیجه مسیر")
+            result_window.geometry("2048x1024")
+            result_window.configure(bg="#0a1f35")
+            title = tk.Label(result_window, text="مسیر یافت شد", font=("Lalezar-Reghlar", 20),bg="#0a1f35", fg="#1c4c81")
+            title.pack(pady=20)
+            result_text = f"""مبدا: {start} \nمقصد: {end} \n مسیر: {'=>'.join(path)} \n فاصله: {cost} کیلومتر"""
+            result_lable = tk.Label(result_window, text=result_text, font=("Lalezar-Reghlar", 16), fg="#1c4c81", bg="#0a1f35", justify="right")
+            result_lable.pack(pady=10)
+            tk.Button(result_window, text="بستن", bg="#1c4c81", width=20, command=result_window.destroy).pack(pady=20)
+            map_width, map_height = 800, 600
+            map_image = "map.png"
+
+            loc_city = {
+                'تهران' : (51.4, 35.7),
+                'قزوین' : (50.01, 36.15),
+                'کرج' : (50.57, 35.48),
+                'آبیک' : (50.54, 36.04),
+                'هشتگرد' : (50.67, 35.96)
+
+                
+            }
+            def geo_to_pixel(lat, lon, width, height):
+                min_lat, max_lat = 25.0, 40.0
+                min_lon, max_lon = 44.0,63.0
+                x = int((lon - min_lon) / (max_lon - min_lon) * width)
+                y = int((max_lat - lat) / (max_lat - min_lat) * height)
+                return x, y
+            
+            canvas = tk.Canvas(result_window, width=map_width, height=map_height)
+            canvas.pack()
+            img = Image.open(map_image).resize((map_width, map_height))
+            photo = ImageTk.PhotoImage(img)
+            canvas.create_image(0, 0, anchor="nw", image = photo)
+            canvas.image = photo
+
+            points = []
+            for city in path:
+                lat, lon = loc_city.get(city, (0, 0))
+                x, y = geo_to_pixel(lat, lon, map_width, map_height)
+                canvas.create_oval(x-4, y-4, x+4, y+4, fill="red")
+                canvas.create_text(x, y-10, text=city, font=("", 9))
+                points.append((x, y))
+
+            for i in range(len(points)-1):
+                x1, y1 = points[i]
+                x2, y2 = points[i + 1]
+                canvas.create_line(x1, y1, x2, y2, fill="red", width=2)
+        else:
+            messagebox.showwarning("خطا","هیچ مسیری بین این دوتا شهر پیدا نشد")
+
+    window.withdraw()
+    main_window = tk.Toplevel()
+    main_window.title("مسیریابی")
+    main_window.configure(bg="#0a1f35")
+    main_window.geometry("2048x1024")
+    main_labal = tk.Label(main_window, text="شهر مبدا و مقصد را وارد کنید تا حداقل مسافت و شهر های سر راه را مشاهده کنید",fg="#1c4c81", font=("Lalezar-Regular", 20), bg="#0a1f35")
+    main_labal.place(x=400, y=10)
+
+    
+    labal_entry1 = tk.Label(main_window, text="استان مبدا", font=("Lalezar-Regular", 20), fg="#1c4c81", bg="#0a1f35" )
+    labal_entry1.place(x=950, y=100)
+
+    entry1 = ttk.Combobox(main_window, font=("Lalezar-Regular", 20), width=25, values=list(shahr.keys()))
+    entry1.place(x=550, y=100)
+    entry1.bind("<<ComboboxSelected>>", update_start)
+
+    labal_entry2 = tk.Label(main_window, text="شهر مبدا", font=("Lalezar-Regular", 20) , fg="#1c4c81", bg="#0a1f35")
+    labal_entry2.place(x=950, y=200)
+
+    entry2 = ttk.Combobox(main_window, font=("Lalezar-Regular", 20), width=25)
+    entry2.place(x=550, y=200)
+
+    start = entry2.get()
+
+    labal_entry3 = tk.Label(main_window, text="استان مقصد", font=("Lalezar-Regular", 20), fg="#1c4c81", bg="#0a1f35")
+    labal_entry3.place(x=950, y=300)
+
+    entry3 = ttk.Combobox(main_window, font=("Lalezar-Regular", 20), width=25, values=list(shahr.keys()))
+    entry3.place(x=550, y=300)
+    entry3.bind("<<ComboboxSelected>>", update_end)
+
+    labal_entry4 = tk.Label(main_window, text="شهر مقصد", font=("Lalezar-Regular", 20), fg="#1c4c81", bg="#0a1f35")
+    labal_entry4.place(x=950, y=400)
+
+    entry4 = ttk.Combobox(main_window, font=("Lalezar-Regular", 20), width=25)
+    entry4.place(x=550, y=400)
+
+    end = entry4.get()
+    buttom = tk.Button(main_window, bg="#1c4c81", text="تبدیل", width=35 ,font="Lalezar-Regular", command=show_result)
+    buttom.place(x=550, y=470)
+    tk.Button(main_window, text="بازگشت", width=10  ,bg="#1c4c81", font="Lalezar-Regular", command=lambda: [ main_window.destroy(), window.deiconify()]).place(x=570, y=550)
+    tk.Button(main_window, text="ریست", width=10, bg="#1c4c81", font="Lalezar-Regular", command=clear_fileds).place(x=780, y=550)
+
+   
+
+   
+
+    
+tk.Button(window, text="راهنما", bg="#123357", font="Lalezar-Regular", width=20, command=open_help_window).place(x=250, y=500)
+tk.Button(window, text="شروع", bg="#123357", font="Lalezar-Regular",  width=20, command=open_main_window).place(x=650, y=500)
+tk.Button(window, text="اطلاعات", bg="#123357", font="Lalezar-Regular", width=20, command=open_information_windo).place(x=1050, y=500)
+tk.Button(window, text="خروج", bg="#123357", font="Lalezar-Regular",  width=93, command=window.destroy).place(x=250, y=600)
+
+
+
+
+
+window.mainloop()
